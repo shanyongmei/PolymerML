@@ -8,10 +8,12 @@ import pandas as pd
 TASKS = {
     "density": ("平衡密度(g/cm³)", 0.005, 0.005),
     "tg": ("Tg_密度全温区(K)", 30.0, 20.0),
+    "nd": ("nD", 0.005, 0.005),
+    "abbe": ("Vd", 2.0, 2.0),
     "tg_window": ("Tg_ρ>=0.7ρ300(K)", 30.0, 20.0),
 }
 STRUCTURE = [
-    "共聚类型", "单体1_SMILES", "单体2_SMILES", "单体3_SMILES", "单体4_SMILES",
+    "chains_json", "stats_json", "共聚类型", "单体1_SMILES", "单体2_SMILES", "单体3_SMILES", "单体4_SMILES",
     "单体1实际比例", "单体2实际比例", "单体3实际比例", "单体4实际比例",
     "端基", "聚合度DP", "链数", "头尾朝向模式", "立体化学具体说明", "拓扑类型", "立构规整度", "全盒链立构序列(R/S)",
     "全盒链序列(代码)", "全盒链朝向序列", "双键E/Z立构", "连接方式说明",
@@ -43,6 +45,9 @@ def summarize(df, task):
     if df["单体1_SMILES"].eq("").any():
         raise ValueError("重复单元不能为空")
     copoly = df["共聚类型"] != "homo"
+    for field in ["chains_json", "stats_json"]:
+        if field in df:
+            copoly = copoly & df[field].isna()
     if copoly.any():
         for col in ["单体2_SMILES", "全盒链序列(代码)", "全盒链朝向序列"]:
             if col not in df or df.loc[copoly, col].isna().any():
@@ -50,7 +55,7 @@ def summarize(df, task):
     if not np.isfinite(df[target]).all() or (df[target] <= 0).any():
         raise ValueError("性质必须是有限正数，请先清理异常值")
     # 平衡密度在降温前测量，因此不按后续热历史拆组。
-    fields = STRUCTURE + PROTOCOL + ([] if task == "density" else THERMAL)
+    fields = STRUCTURE + PROTOCOL + (THERMAL if task in ("tg", "tg_window") else [])
     keys = ["data_source"] + [c for c in fields if c in df]
     rows = []
     for values, group in df.groupby(keys, dropna=False, sort=True):

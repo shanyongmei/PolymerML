@@ -1,8 +1,10 @@
 # PolymerML
 
+新版从[多性质训练说明](MULTITASK.md)开始。下面保留独立的密度基线以及多层级模型各步示例。
+
 第一版用一个重复单元的 SMILES 估计均聚物的 MD 平衡密度。先用小模型跑通流程，再比较默认模型。两个配置都从随机权重训练，当前不包含共聚序列、DP、预训练或实验校正。
 
-## 快速运行
+## 原版密度基线
 
 在仓库根目录执行。测试环境为 Python 3.12、PyTorch 2.8 CPU、pandas 2.2。完整测试还需要 RDKit。
 
@@ -54,7 +56,7 @@ python confidence.py data/pc.csv --task tg --output tg_scores.csv
 python confidence.py data/pc.csv --task tg_window --output tg_window_scores.csv
 ```
 
-三种任务分别对应平衡密度、全温区 Tg 和阈值温区 Tg。两种 Tg 分开评估。缺失标签只跳过对应任务。当前只训练密度，Tg 暂用于检查标签质量。
+评分支持平衡密度、全温区 Tg、阈值温区 Tg、nD 和 Vd。新版多任务入口采用全温区 Tg。原版密度基线仅训练密度。
 
 ### 数据约定
 
