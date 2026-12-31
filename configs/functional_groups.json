@@ -1,0 +1,22 @@
+{
+  "benzene": "c1ccccc1",
+  "biphenyl": "c1ccccc1-c2ccccc2",
+  "naphthalene": "c1ccc2ccccc2c1",
+  "cyclohexane": "[CX4]1[CX4][CX4][CX4][CX4][CX4]1",
+  "carbonate": "[OX2]-[CX3](=[OX1])-[OX2]",
+  "carbonyl": "[CX3]=[OX1]",
+  "ester": "[#6]-[CX3](=[OX1])-[OX2]-[#6]",
+  "ether": "[#6;!$(C=O)]-[OX2]-[#6;!$(C=O)]",
+  "hydroxyl": "[OX2H1]-[#6]",
+  "amide": "[NX3]-[CX3](=[OX1])",
+  "imide": "[CX3](=[OX1])-[NX3]-[CX3](=[OX1])",
+  "amine": "[NX3;!$(NC=O);!$(NS=O)]-[#6]",
+  "nitrile": "[CX2]#[NX1]",
+  "sulfone": "[#6]-[SX4](=[OX1])(=[OX1])-[#6]",
+  "sulfoxide": "[#6]-[SX3](=[OX1])-[#6]",
+  "thioether": "[#6]-[SX2]-[#6]",
+  "trifluoromethyl": "[CX4](F)(F)F",
+  "isopropylidene": "[#6]-[CX4]([CH3])([CH3])-[#6]",
+  "siloxane": "[Si]-[OX2]-[Si]",
+  "phosphate": "[PX4](=[OX1])([OX2])([OX2])[OX2]"
+}

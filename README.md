@@ -4,10 +4,10 @@
 
 ## 快速运行
 
-在仓库根目录执行。测试环境为 Python 3.12、PyTorch 2.8 CPU、pandas 2.2。已有 PyTorch 环境可以直接运行测试。
+在仓库根目录执行。测试环境为 Python 3.12、PyTorch 2.8 CPU、pandas 2.2。完整测试还需要 RDKit。
 
 ```bash
-python -m pip install "torch>=2.6" "pandas>=2.2"
+python -m pip install "torch>=2.6" "pandas>=2.2" rdkit
 python -m unittest discover -s tests -v
 ```
 
@@ -81,3 +81,27 @@ python train_density.py data/pc.csv --mode weighted --small --output checkpoints
 程序在整个训练集上把权重归一到平均值 1，再按批计算逐样本 Smooth L1 加权均值。验证 MAE 始终等权。混合来源时可加 --exp-share 0.7，将实验组总权重固定为 70%，组内按重复性分配，此时固定来源系数相消。该模式要求训练集两种来源都有。相同来源的统一系数也会在单来源训练时抵消。
 
 若同一结构存在多个条件组，验证按组等权，某些结构可能计入多次。当前模型只见 SMILES，来源和条件用于评分及分组，不能输出条件特异的预测。请先统一密度的温压和定义。混合验证指标不能替代独立实验集评估。
+
+## 方案 B 的第 1 到 5 步
+
+在仓库根目录运行 `python demo_fragments.py`。示例自带两种重复单元，不需要 CSV。原来的密度训练入口保持独立。
+
+1. **构建片段**。按链分别统计长度为 1、2、3 的相邻窗口，各长度单独计算频率。示例 ABA 和 ABB 共有 AB、BA、AB、BB 四个二元窗口，AB 占 50%。AB 和 BA 分开计数，AB 只构建一次。RDKit 将 A 的右端和 B 的左端连接，记录新键两端的原子。
+2. **识别官能团**。在拼好的 AB 上应用 configs/functional_groups.json 中的 SMARTS，保留跨连接处的完整官能团，允许碳酸酯基和羰基等匹配重叠。
+3. **补充 BPE 片段**。仅在未受保护的连续单键原子间学习合并规则，保留原始 SMILES 符号。训练时只在训练集拟合词表和规则，用 save 和 load 复用。
+4. **生成独立 Token**。原始符号、官能团、BPE 片段各占自己的位置。附加 Token 带有成员原子的平均嵌入，模型可以区分同一官能团在不同位置的出现。
+5. **共享化学编码器**。三类 Token 一起进入同一个 4 层 Transformer。每个片段得到一个 128 维整体向量，另可单独取出每个官能团和连接位置的向量。输入上限为 512 个 Token，超长时报错。
+
+以批次中的第 i 个片段为例，示例脚本中的 out 可按以下方式读取。
+
+| 表达式 | 含义 |
+| --- | --- |
+| `out["global"][i]` | 对原始符号的上下文向量取平均 |
+| `out["tokens"][i, out["group_mask"][i]]` | 每个官能团一行，换成 atom_mask 或 bpe_mask 可取对应类型 |
+| `out["joins"][i, out["join_mask"][i]]` | 每条新键一行，取两端原子的上下文向量均值 |
+
+### 输入约定和检查范围
+
+- 目前支持两个端口、单键拼接的线性片段。建议明确标记 [*:1] 和 [*:2]，普通星号按输入顺序确定左右。单元代码中 !B 交换端口，B* 反转指定四面体立体中心，!B* 同时应用两项操作。多个中心时通过 flip_sites 指定原单元中从 0 开始的 RDKit 原子编号。构建成功不保证实际反应可行。
+- 运行 `python check_fragments.py data/pc.csv` 检查自建 PC 表中共聚类型为 homo 的单体1_SMILES。该脚本在整批检查样本上拟合词表，只检查覆盖、连接和前向计算。
+- 本示例使用随机初始化的模型。频率单独返回，尚未参与整链融合或性质预测。
