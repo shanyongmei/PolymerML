@@ -38,13 +38,3 @@ embedding = torch.nn.Embedding(len(t.vocab), 128, padding_idx=0)
 x = embedding(ids)  # [批大小, 序列长度, 128]，后续还需加入位置编码
 ```
 
-## 在本地仓库提交
-
-确认新增文件后，在仓库根目录执行。下方命令使用单独分支。
-
-```bash
-git switch -c feat/smiles-tokenizer
-git add models/tokenizer.py tests/test_tokenizer.py TOKENIZER.md
-git commit -m "Add a simple polymer SMILES tokenizer and tests"
-git push -u origin feat/smiles-tokenizer
-```
