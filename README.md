@@ -119,4 +119,20 @@ python train_density.py data/pc.csv --mode weighted --small --output checkpoints
 
 有多条真实链时，用 `chain_stats(library, [["A", "B"], ["B", "A"]])` 统计同一样品，链与链之间不连键。已知比例时可直接提供字典，例如 `{("A",): 2, ("B",): 2, ("C",): 6}`。每一阶需要提供该阶完整分布，未列出的项视为零，整阶省略表示未知。程序按阶归一化，不检查各阶是否能对应同一条真实链。
 
-`levels` 保留各阶向量，`present` 标识哪些阶有数据，`polymer` 为融合结果。该表示无法区分前三阶频率完全相同的序列。当前未接入 DP、降温速率、可信度权重或性质预测头。
+`levels` 保留各阶向量，`present` 标识哪些阶有数据，`polymer` 为融合结果。该表示无法区分前三阶频率完全相同的序列。第 6 步只生成结构表示。
+
+## 第 7 步 按性质融合条件
+
+运行 `python demo_conditions.py`。同一聚合物的结构只编码一次。使用 `condition_batch(rows)` 时，每条记录必须和 `polymer_batch` 的样品顺序一致。将两者传给 models/conditions.py 中的 ConditionedEncoder。
+
+| 输出 | 输入条件 | 对应量 |
+| --- | --- | --- |
+| polymer | 无 | 第 6 步的结构向量 |
+| density_features | 聚合度DP、平衡温度(K)、平衡压力(atm) | 降温前的平衡密度特征 |
+| tg_features | 聚合度DP、cooling_rate_K_h | Tg 特征 |
+
+四个条件按 DP、温度、压力、降温速率排序，分别使用 log10(DP)、T/300、log10(P)、log10(rate)/10。缺列、空字符串、None 和浮点 NaN 都表示未知。缺失位置填零，condition_mask 记录哪些条件已知。各分支把所需条件和对应标记拼到结构向量后，经线性层和 SiLU 得到 128 维特征。此处未加入性质回归头。
+
+降温速率用正值 K/h。10 K/min 填 600。优先提供 cooling_rate_K_h。只有确认每个温区的有效耗时、希望使用区间平均速率时，才设置 cooling_mode 为 interval_average，并提供 time_step_fs。换算公式为 `Tg降温间隔(K) × 3.6e18 / (Tg每区间步数 × time_step_fs)`。若包含保温，区间平均速率和实际降温段速率可能不同。升温测量的速率应另存。平衡压力仅代表平衡阶段，因此此版没有把它当作 Tg 扫描压力。
+
+示例仅检验条件输入是否进入相应分支。学习速率效应需要不同速率的观测，实验校准还需独立实验数据验证。
